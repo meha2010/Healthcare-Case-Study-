@@ -14,7 +14,8 @@ import warnings
 warnings.filterwarnings('ignore')
 
 # ══════════════════════════════════════════
-
+# PAGE CONFIGURATION
+# ══════════════════════════════════════════
 st.set_page_config(
     page_title="Healthcare Fraud Detection",
     page_icon="🏥",
@@ -22,13 +23,15 @@ st.set_page_config(
 )
 
 # ══════════════════════════════════════════
-
-st.title(" Healthcare Provider Fraud Detection")
+# TITLE
+# ══════════════════════════════════════════
+st.title("🏥 Healthcare Provider Fraud Detection")
 st.markdown("**Predicting potentially fraudulent insurance providers using Machine Learning**")
 st.markdown("---")
 
 # ══════════════════════════════════════════
-
+# SIDEBAR — FILE UPLOAD
+# ══════════════════════════════════════════
 st.sidebar.title(" Upload Your Data Files")
 st.sidebar.markdown("Upload all 7 dataset files below")
 
@@ -41,7 +44,8 @@ test_inp_file   = st.sidebar.file_uploader("Test Inpatient CSV",       type="csv
 test_out_file   = st.sidebar.file_uploader("Test Outpatient CSV",      type="csv", key="tso")
 
 # ══════════════════════════════════════════
-
+# CHECK ALL FILES UPLOADED
+# ══════════════════════════════════════════
 all_uploaded = all([
     train_bene_file, train_inp_file, train_out_file, train_lbl_file,
     test_bene_file,  test_inp_file,  test_out_file
@@ -52,8 +56,8 @@ if not all_uploaded:
     st.stop()
 
 # ══════════════════════════════════════════
-
-
+# LOAD DATA
+# ══════════════════════════════════════════
 @st.cache_data
 def load_and_process(tb, ti, to, tl, tsb, tsi, tso):
 
@@ -174,10 +178,22 @@ with st.spinner("Loading and processing data... please wait"):
         test_bene_file,  test_inp_file,  test_out_file
     )
 
-st.success("Data loaded and processed successfully!")
+st.success(" Data loaded and processed successfully!")
 
 # ══════════════════════════════════════════
+# TABS
+# ══════════════════════════════════════════
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    " EDA",
+    "Feature Engineering",
+    " Model Results",
+    " Predictions",
+    " Recommendations"
+])
 
+# ══════════════════════════════════════════
+# TAB 1 — EDA
+# ══════════════════════════════════════════
 with tab1:
     st.header("Exploratory Data Analysis")
     st.markdown("Understanding what makes a fraudulent provider different")
@@ -206,7 +222,7 @@ with tab1:
     ax.set_title('Fraud vs Non-Fraud Providers', fontweight='bold')
     st.pyplot(fig)
     plt.close()
-    st.info
+    st.info(" Only 9.4% of providers are fraudulent — this is called class imbalance. We use SMOTE to fix this during modelling.")
 
     st.markdown("---")
 
@@ -223,7 +239,7 @@ with tab1:
     ax.set_ylabel('Average Amount ($)')
     st.pyplot(fig)
     plt.close()
-    st.info
+    st.info(" Fraud providers bill nearly DOUBLE — $1389 vs $755. They inflate claim amounts systematically.")
 
     st.markdown("---")
 
@@ -246,7 +262,7 @@ with tab1:
     ax.set_ylabel('Number of Days')
     st.pyplot(fig)
     plt.close()
-    st.info
+    st.info(f" Avg Stay — No Fraud: {no_fraud_stay.mean():.1f} days | Fraud: {fraud_stay.mean():.1f} days. Fraud providers keep patients longer to inflate billing.")
 
     st.markdown("---")
 
@@ -268,7 +284,7 @@ with tab1:
     ax.legend()
     st.pyplot(fig)
     plt.close()
-    st.info
+    st.info(f" Avg Claims — No Fraud: {no_fraud_claims.mean():.0f} | Fraud: {fraud_claims.mean():.0f}. Fraud providers file 6x more claims!")
 
     st.markdown("---")
 
@@ -293,10 +309,11 @@ with tab1:
     ax.legend()
     st.pyplot(fig)
     plt.close()
-    st.info
+    st.info(" Fraud providers treat patients with more chronic conditions. Complex patients are harder to audit — making them easy targets.")
 
 # ══════════════════════════════════════════
-
+# TAB 2 — FEATURE ENGINEERING
+# ══════════════════════════════════════════
 with tab2:
     st.header("⚙️ Feature Engineering")
     st.markdown("We summarized all claim-level data into **one row per provider**")
@@ -337,7 +354,8 @@ with tab2:
     st.dataframe(feature_explain, use_container_width=True)
 
 # ══════════════════════════════════════════
-
+# TRAIN MODELS
+# ══════════════════════════════════════════
 feature_cols = [
     'Total_Claims','Unique_Patients','Claims_per_Patient',
     'Avg_Reimbursement','Total_Reimbursement','Max_Reimbursement',
@@ -390,9 +408,10 @@ with st.spinner("Training models... this takes a moment"):
     lr, rf, xgb, scaler, top_features, importance_df, X_val, y_val, lr_pred, rf_pred, xgb_pred, lr_prob, rf_prob, xgb_prob = train_models(train_features, feature_cols)
 
 # ══════════════════════════════════════════
-
+# TAB 3 — MODEL RESULTS
+# ══════════════════════════════════════════
 with tab3:
-    st.header
+    st.header(" Model Results")
     st.markdown("---")
 
     # Feature importance chart
@@ -419,7 +438,7 @@ with tab3:
         'ROC_AUC'  : [round(roc_auc_score(y_val, lr_prob), 4),   round(roc_auc_score(y_val, rf_prob), 4),   round(roc_auc_score(y_val, xgb_prob), 4)]
     })
     st.dataframe(comparison, use_container_width=True)
-    st.info
+    st.info(" Random Forest gives the best balance of Recall and Precision. We use it for final predictions.")
 
     st.markdown("---")
 
@@ -461,9 +480,10 @@ with tab3:
     plt.close()
 
 # ══════════════════════════════════════════
-
+# TAB 4 — PREDICTIONS
+# ══════════════════════════════════════════
 with tab4:
-    st.header
+    st.header("🔮 Predictions on Test Data")
     st.markdown("---")
 
     X_test     = test_features[top_features].fillna(0)
@@ -511,7 +531,8 @@ with tab4:
     )
 
 # ══════════════════════════════════════════
-
+# TAB 5 — RECOMMENDATIONS
+# ══════════════════════════════════════════
 with tab5:
     st.header(" Business Recommendations")
     st.markdown("---")
